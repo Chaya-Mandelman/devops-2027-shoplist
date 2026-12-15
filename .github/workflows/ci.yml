@@ -5,6 +5,10 @@ name: ShopList CI
 on:
   push:
     branches: [main]
+    
+permissions:
+  contents: read      # read the code
+  packages: write     # push images to ghcr.io
 
 jobs:
   test:
@@ -24,3 +28,37 @@ jobs:
 
       - name: Chart - helm lint
         run: helm lint helm/shoplist
+
+  build:
+    needs: test                 # only after test passed
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [backend, stats, frontend]     # three copies of this job, in parallel
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v6
+
+      - name: Image name and tag
+        run: |
+          # registry names must be lowercase
+          echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+          # short commit id, like a batch number: a1b2c3d
+          echo "TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: Log in to ghcr.io
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" |
+            docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build
+        run: |
+          IMAGE="ghcr.io/$OWNER/shoplist-${{ matrix.service }}"
+          docker build -t "$IMAGE:$TAG" -t "$IMAGE:latest" \
+            "app/${{ matrix.service }}"
+
+      - name: Push
+        run: |
+          IMAGE="ghcr.io/$OWNER/shoplist-${{ matrix.service }}"
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:latest"
