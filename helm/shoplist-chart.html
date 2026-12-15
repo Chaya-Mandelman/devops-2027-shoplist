@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShopList Helm Chart</title>
+<style>
+:root {
+  --bg:#f7f7f5; --surface:#ffffff; --text:#1d1d1f; --muted:#6b6b70; --border:#e3e3e0; --code-bg:#f1f1ee; --accent:#2f5bd3;
+  --dep:#2f5bd3; --svc:#1f8a5b; --sec:#b4442f; --cm:#8a5a00; --pvc:#7a3fb8; --cron:#b8327a; --hpa:#0e7f8c; --meta:#5b5b60;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg:#141416; --surface:#1d1d20; --text:#ececee; --muted:#9a9aa2; --border:#2e2e33; --code-bg:#26262a; --accent:#7f9cff;
+  --dep:#7f9cff; --svc:#5fcf9c; --sec:#f08a74; --cm:#e0b45a; --pvc:#bd94f0; --cron:#f07ab8; --hpa:#5fc9d6; --meta:#a0a0a8;
+} }
+:root[data-theme="dark"] {
+  --bg:#141416; --surface:#1d1d20; --text:#ececee; --muted:#9a9aa2; --border:#2e2e33; --code-bg:#26262a; --accent:#7f9cff;
+  --dep:#7f9cff; --svc:#5fcf9c; --sec:#f08a74; --cm:#e0b45a; --pvc:#bd94f0; --cron:#f07ab8; --hpa:#5fc9d6; --meta:#a0a0a8;
+}
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 system-ui,"Segoe UI",Arial,sans-serif; }
+main { max-width:1000px; margin:0 auto; padding:32px 16px 64px; }
+h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:20px; margin:40px 0 12px; } h3 { font-size:16px; margin:0; }
+.lead { color:var(--muted); margin:0 0 24px; }
+code { font-family:ui-monospace,Consolas,monospace; font-size:.9em; direction:ltr; unicode-bidi:isolate; }
+td code, p code, li code { background:var(--code-bg); padding:1px 5px; border-radius:4px; }
+.toc { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:8px; }
+.toc a { display:flex; gap:8px; align-items:center; padding:8px 10px; background:var(--surface); border:1px solid var(--border); border-radius:8px; color:var(--text); text-decoration:none; }
+.toc a:hover { border-color:var(--accent); }
+.kind { font-size:11px; font-weight:600; padding:2px 7px; border-radius:99px; border:1px solid currentColor; white-space:nowrap; }
+.k-dep{color:var(--dep)} .k-svc{color:var(--svc)} .k-sec{color:var(--sec)} .k-cm{color:var(--cm)} .k-pvc{color:var(--pvc)} .k-cron{color:var(--cron)} .k-hpa{color:var(--hpa)} .k-meta{color:var(--meta)}
+.card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px 18px; margin:12px 0; scroll-margin-top:16px; }
+.card header { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.k8sname { color:var(--muted); font-size:13px; margin-inline-start:auto; }
+.card > p { margin:10px 0; } .used { color:var(--muted); font-size:13px; }
+.wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:14px; margin:8px 0; }
+th, td { text-align:start; padding:6px 8px; border-bottom:1px solid var(--border); vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:12px; }
+.card table, .tbl { display:block; overflow-x:auto; }
+details { margin-top:8px; } summary { cursor:pointer; color:var(--accent); font-size:14px; }
+pre { background:var(--code-bg); border-radius:8px; padding:12px; overflow-x:auto; font-size:13px; line-height:1.5; text-align:left; margin:8px 0 0; }
+.flow { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:16px; overflow-x:auto; }
+.flow pre { background:none; padding:0; margin:0; }
+ul { padding-inline-start:20px; }
+.note { border-inline-start:3px solid var(--accent); padding:4px 12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<h1>ShopList Helm Chart</h1>
+<p class="lead">מפה של <code>helm/shoplist</code>: הקבצים, המשאבים שהם יוצרים, ההגדרות, והחיבורים ביניהם.</p>
+
+<h2>כל המשאבים</h2>
+<div class="tbl"><table>
+<thead><tr><th>משאב</th><th>ב-ShopList</th><th>למה</th></tr></thead>
+<tbody>
+<tr><td><span class="kind k-dep">Deployment</span></td><td>postgres, backend, stats, frontend</td><td>pods שתמיד רצים</td></tr>
+<tr><td><span class="kind k-svc">Service</span></td><td>ארבעה: postgres, backend, stats, frontend</td><td>כתובת קבועה</td></tr>
+<tr><td><span class="kind k-sec">Secret</span></td><td>postgres-secret</td><td>סיסמאות</td></tr>
+<tr><td><span class="kind k-cm">ConfigMap</span></td><td>postgres-init</td><td>init.sql</td></tr>
+<tr><td><span class="kind k-pvc">PVC</span></td><td>postgres-pvc, backup-pvc</td><td>נתונים שנשארים (עם keep)</td></tr>
+<tr><td>resources</td><td>בכל container, כולל הגיבוי</td><td>מקום מובטח ותקרה</td></tr>
+<tr><td><span class="kind k-cron">CronJob</span></td><td>backup</td><td>גיבוי כל לילה</td></tr>
+<tr><td><span class="kind k-hpa">HPA</span></td><td>backend, כבוי כברירת מחדל</td><td>הגדלה לפי עומס</td></tr>
+<tr><td>StatefulSet</td><td>לא בשימוש</td><td>postgres אחד עם ארונית אחת, Deployment מספיק</td></tr>
+</tbody></table></div>
+
+<h2>מבנה התיקייה</h2>
+<div class="flow"><pre dir="ltr"><code>helm/shoplist/
+├── Chart.yaml
+├── values.yaml              # defaults
+├── values-test.yaml         # overrides (-f)
+└── templates/
+    ├── postgres-secret.yml
+    ├── postgres-configmap-init.yml
+    ├── postgres-pvc.yml
+    ├── postgres-deployment.yml
+    ├── postgres-service.yml
+    ├── backend-deployment.yml
+    ├── backend-service.yml
+    ├── backend-hpa.yml        # if backend.autoscaling.enabled
+    ├── stats-deployment.yml
+    ├── stats-service.yml
+    ├── frontend-deployment.yml
+    ├── frontend-service.yml
+    ├── backup-pvc.yml         # if backup.enabled
+    └── backup-cronjob.yml     # if backup.enabled</code></pre></div>
+
+<h2>איך הכל מתחבר</h2>
+<div class="flow"><pre dir="ltr"><code>browser ──► frontend Service (NodePort 30080) ──► frontend pod (nginx :80)
+                                                      ├──► backend Service :5000 ──► backend pods (Flask)
+                                                      │                                   │ DB_HOST=postgres
+                                                      └──► stats Service :3000 ──► stats pod │
+                                                                 BACKEND_URL=backend:5000    ▼
+                                                                         postgres Service :5432 ──► postgres pod
+                                                                                                       ├─ postgres-secret (envFrom)
+                                                                                                       ├─ postgres-init   (/docker-entrypoint-initdb.d)
+                                                                                                       └─ postgres-pvc    (/var/lib/postgresql/data)
+backup CronJob (02:00) ──► Job ──► pod: pg_dump -h postgres ──► backup-pvc (/backup)
+backend HPA (off) ──► scales backend Deployment by CPU</code></pre></div>
+<p class="note">החיבורים הם לפי שם: <code>DB_HOST: postgres</code> הוא שם ה-Service, <code>claimName: postgres-pvc</code> הוא שם ה-PVC, ו-<code>app: backend</code> ב-selector חייב להיות זהה ל-label של ה-pod.</p>
+
+<h2>values.yaml: כל ההגדרות</h2>
+<div class="tbl"><table><thead><tr><th>מפתח</th><th>ברירת מחדל</th><th>הערה</th></tr></thead><tbody><tr><td><code>imagePullPolicy</code></td><td><code>Never</code></td><td>התמונות נבנו מקומית, לא מושכים מ-registry</td></tr><tr><td><code>backend.replicas</code></td><td><code>1</code></td><td></td></tr><tr><td><code>backend.image</code></td><td><code>shoplist-backend:local</code></td><td></td></tr><tr><td><code>backend.resources</code></td><td><code>100m/128Mi → 500m/256Mi</code></td><td></td></tr><tr><td><code>backend.autoscaling</code></td><td><code>enabled: false, 1–5, 70%</code></td><td></td></tr><tr><td><code>stats.replicas</code></td><td><code>1</code></td><td></td></tr><tr><td><code>stats.image</code></td><td><code>shoplist-stats:local</code></td><td></td></tr><tr><td><code>stats.resources</code></td><td><code>50m/64Mi → 250m/128Mi</code></td><td></td></tr><tr><td><code>frontend.replicas</code></td><td><code>1</code></td><td></td></tr><tr><td><code>frontend.nodePort</code></td><td><code>30080</code></td><td></td></tr><tr><td><code>frontend.image</code></td><td><code>shoplist-frontend:local</code></td><td></td></tr><tr><td><code>frontend.resources</code></td><td><code>50m/32Mi → 200m/64Mi</code></td><td></td></tr><tr><td><code>postgres.database</code></td><td><code>shoplist</code></td><td></td></tr><tr><td><code>postgres.user</code></td><td><code>shopuser</code></td><td></td></tr><tr><td><code>postgres.password</code></td><td><code>shoppass</code></td><td>לסביבת לימוד בלבד</td></tr><tr><td><code>postgres.storage</code></td><td><code>1Gi</code></td><td></td></tr><tr><td><code>postgres.resources</code></td><td><code>100m/256Mi → 1/512Mi</code></td><td></td></tr><tr><td><code>backup.enabled</code></td><td><code>true</code></td><td></td></tr><tr><td><code>backup.schedule</code></td><td><code>0 2 * * *</code></td><td></td></tr><tr><td><code>backup.storage</code></td><td><code>1Gi</code></td><td></td></tr><tr><td><code>backup.resources</code></td><td><code>50m/64Mi → 500m/256Mi</code></td><td></td></tr></tbody></table></div>
+<details><summary>values.yaml המלא</summary><pre dir="ltr"><code>imagePullPolicy: Never
+
+backend:
+  replicas: 1
+  image:
+    repository: shoplist-backend
+    tag: local
+  resources:
+    requests:
+      cpu: 100m        # 100 millicores = a tenth of a core
+      memory: 128Mi
+    limits:
+      cpu: 500m        # half a core
+      memory: 256Mi
+  autoscaling:
+    enabled: false     # needs metrics-server, which Docker Desktop doesn&#x27;t have
+    minReplicas: 1
+    maxReplicas: 5
+    cpuPercent: 70     # percent of requests.cpu
+
+stats:
+  replicas: 1
+  image:
+    repository: shoplist-stats
+    tag: local
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+frontend:
+  replicas: 1
+  nodePort: 30080
+  image:
+    repository: shoplist-frontend
+    tag: local
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 64Mi
+
+postgres:
+  database: shoplist
+  user: shopuser
+  password: shoppass
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: &quot;1&quot;
+      memory: 512Mi
+
+backup:
+  enabled: true
+  schedule: &quot;0 2 * * *&quot;   # every night at 02:00, cluster clock (usually UTC)
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi</code></pre></details>
+<p class="note">resources נכתב בפורמט requests → limits. CPU: <code>100m</code> היא עשירית ליבה ו-<code>1</code> היא ליבה שלמה. זיכרון: <code>Mi</code> = 1024×1024 בתים.</p>
+
+<h2>הקבצים</h2>
+<nav class="toc"><a href="#f-Chart-yaml"><span class="kind k-meta">מטא-דאטה</span><code>Chart.yaml</code></a><a href="#f-values-yaml"><span class="kind k-meta">ערכי ברירת מחדל</span><code>values.yaml</code></a><a href="#f-values-test-yaml"><span class="kind k-meta">דריסת ערכים</span><code>values-test.yaml</code></a><a href="#f-templates-postgres-secret-yml"><span class="kind k-sec">Secret</span><code>postgres-secret.yml</code></a><a href="#f-templates-postgres-configmap-init-yml"><span class="kind k-cm">ConfigMap</span><code>postgres-configmap-init.yml</code></a><a href="#f-templates-postgres-pvc-yml"><span class="kind k-pvc">PersistentVolumeClaim</span><code>postgres-pvc.yml</code></a><a href="#f-templates-postgres-deployment-yml"><span class="kind k-dep">Deployment</span><code>postgres-deployment.yml</code></a><a href="#f-templates-postgres-service-yml"><span class="kind k-svc">Service</span><code>postgres-service.yml</code></a><a href="#f-templates-backend-deployment-yml"><span class="kind k-dep">Deployment</span><code>backend-deployment.yml</code></a><a href="#f-templates-backend-service-yml"><span class="kind k-svc">Service</span><code>backend-service.yml</code></a><a href="#f-templates-backend-hpa-yml"><span class="kind k-hpa">HorizontalPodAutoscaler</span><code>backend-hpa.yml</code></a><a href="#f-templates-stats-deployment-yml"><span class="kind k-dep">Deployment</span><code>stats-deployment.yml</code></a><a href="#f-templates-stats-service-yml"><span class="kind k-svc">Service</span><code>stats-service.yml</code></a><a href="#f-templates-frontend-deployment-yml"><span class="kind k-dep">Deployment</span><code>frontend-deployment.yml</code></a><a href="#f-templates-frontend-service-yml"><span class="kind k-svc">Service</span><code>frontend-service.yml</code></a><a href="#f-templates-backup-pvc-yml"><span class="kind k-pvc">PersistentVolumeClaim</span><code>backup-pvc.yml</code></a><a href="#f-templates-backup-cronjob-yml"><span class="kind k-cron">CronJob</span><code>backup-cronjob.yml</code></a></nav>
+<section class="card" id="f-Chart-yaml">
+  <header><span class="kind k-meta">מטא-דאטה</span><h3><code>Chart.yaml</code></h3><span class="k8sname">name: <code>shoplist</code></span></header>
+  <p>תעודת הזהות של ה-chart: שם, גרסה ותיאור.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>name</code></td><td><code>shoplist</code></td><td>שם ה-chart</td></tr><tr><td><code>version</code></td><td><code>0.1.0</code></td><td>גרסת ה-chart</td></tr><tr><td><code>appVersion</code></td><td><code>1.0.0</code></td><td>גרסת האפליקציה</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code>apiVersion: v2
+name: shoplist
+description: ShopList - frontend, backend, stats and postgres
+type: application
+version: 0.1.0
+appVersion: &quot;1.0.0&quot;</code></pre></details>
+</section><section class="card" id="f-values-yaml">
+  <header><span class="kind k-meta">ערכי ברירת מחדל</span><h3><code>values.yaml</code></h3></header>
+  <p>כל ההגדרות שאפשר לשנות. התבניות קוראות מכאן דרך .Values. השם חייב להיות values.yaml בדיוק.</p>
+  
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code>imagePullPolicy: Never
+
+backend:
+  replicas: 1
+  image:
+    repository: shoplist-backend
+    tag: local
+  resources:
+    requests:
+      cpu: 100m        # 100 millicores = a tenth of a core
+      memory: 128Mi
+    limits:
+      cpu: 500m        # half a core
+      memory: 256Mi
+  autoscaling:
+    enabled: false     # needs metrics-server, which Docker Desktop doesn&#x27;t have
+    minReplicas: 1
+    maxReplicas: 5
+    cpuPercent: 70     # percent of requests.cpu
+
+stats:
+  replicas: 1
+  image:
+    repository: shoplist-stats
+    tag: local
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 128Mi
+
+frontend:
+  replicas: 1
+  nodePort: 30080
+  image:
+    repository: shoplist-frontend
+    tag: local
+  resources:
+    requests:
+      cpu: 50m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 64Mi
+
+postgres:
+  database: shoplist
+  user: shopuser
+  password: shoppass
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: &quot;1&quot;
+      memory: 512Mi
+
+backup:
+  enabled: true
+  schedule: &quot;0 2 * * *&quot;   # every night at 02:00, cluster clock (usually UTC)
+  storage: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 256Mi</code></pre></details>
+</section><section class="card" id="f-values-test-yaml">
+  <header><span class="kind k-meta">דריסת ערכים</span><h3><code>values-test.yaml</code></h3></header>
+  <p>קובץ שדורס חלק מ-values.yaml. נטען עם -f.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>frontend.nodePort</code></td><td><code>30081</code></td><td>במקום 30080</td></tr><tr><td><code>backend.replicas</code></td><td><code>3</code></td><td>במקום 1</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code>frontend:
+  nodePort: 30081
+
+backend:
+  replicas: 3</code></pre></details>
+</section><section class="card" id="f-templates-postgres-secret-yml">
+  <header><span class="kind k-sec">Secret</span><h3><code>templates/postgres-secret.yml</code></h3><span class="k8sname">name: <code>postgres-secret</code></span></header>
+  <p>שם המסד, המשתמש והסיסמה. Helm מקודד אותם ל-base64 עם b64enc.</p><p class="used">משמש את: <code>postgres</code> <code>backend</code> <code>backup</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>Opaque</code></td><td></td></tr><tr><td><code>POSTGRES_DB</code></td><td><code>.Values.postgres.database | b64enc</code></td><td></td></tr><tr><td><code>POSTGRES_USER</code></td><td><code>.Values.postgres.user | b64enc</code></td><td></td></tr><tr><td><code>POSTGRES_PASSWORD</code></td><td><code>.Values.postgres.password | b64enc</code></td><td></td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># postgres-secret.yml - postgres passwords
+# Values are base64-encoded. How to encode: guide, step 3 (PowerShell or Git Bash)
+apiVersion: v1
+kind: Secret
+metadata:
+  name: postgres-secret
+  namespace: {{ .Release.Namespace }}
+type: Opaque
+data:
+  POSTGRES_DB: {{ .Values.postgres.database | b64enc | quote }}
+  POSTGRES_USER: {{ .Values.postgres.user | b64enc | quote }}
+  POSTGRES_PASSWORD: {{ .Values.postgres.password | b64enc | quote }}</code></pre></details>
+</section><section class="card" id="f-templates-postgres-configmap-init-yml">
+  <header><span class="kind k-cm">ConfigMap</span><h3><code>templates/postgres-configmap-init.yml</code></h3><span class="k8sname">name: <code>postgres-init</code></span></header>
+  <p>init.sql שיוצר את טבלת products בהפעלה הראשונה.</p><p class="used">משמש את: <code>postgres</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>init.sql</code></td><td><code>CREATE TABLE products</code></td><td>id, name, price, quantity, category, bought</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># postgres-configmap.yml - init.sql, creates the table on first start
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: {{ .Release.Namespace }}
+data:
+  init.sql: |
+    CREATE TABLE IF NOT EXISTS products (
+        id        SERIAL PRIMARY KEY,
+        name      VARCHAR(100) NOT NULL,
+        price     NUMERIC(10, 2) NOT NULL,
+        quantity  INTEGER NOT NULL DEFAULT 1,
+        category  VARCHAR(30) NOT NULL DEFAULT &#x27;Other&#x27;,
+        bought    BOOLEAN NOT NULL DEFAULT FALSE
+    );</code></pre></details>
+</section><section class="card" id="f-templates-postgres-pvc-yml">
+  <header><span class="kind k-pvc">PersistentVolumeClaim</span><h3><code>templates/postgres-pvc.yml</code></h3><span class="k8sname">name: <code>postgres-pvc</code></span></header>
+  <p>הארונית של postgres. המוצרים נשמרים גם כשה-pod נמחק.</p><p class="used">משמש את: <code>postgres</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>accessModes</code></td><td><code>ReadWriteOnce</code></td><td>node אחד כותב</td></tr><tr><td><code>storage</code></td><td><code>.Values.postgres.storage</code></td><td>1Gi</td></tr><tr><td><code>resource-policy</code></td><td><code>keep</code></td><td>לא נמחק ב-helm uninstall</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># postgres-pvc.yml - request for persistent storage. Products survive when the pod is deleted
+apiVersion: v1
+kind: PersistentVolumeClaim                  # which resource requests persistent storage? (three words, no spaces)
+metadata:
+  name: postgres-pvc        # postgres-deployment requests the storage by this exact name
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/resource-policy: keep    # helm uninstall leaves this PVC (and the products) alone
+spec:
+  accessModes:
+    - ReadWriteOnce                  # only one node writes at a time
+  resources:
+    requests:
+      storage: {{ .Values.postgres.storage }}        # how much space? one gigabyte</code></pre></details>
+</section><section class="card" id="f-templates-postgres-deployment-yml">
+  <header><span class="kind k-dep">Deployment</span><h3><code>templates/postgres-deployment.yml</code></h3><span class="k8sname">name: <code>postgres</code></span></header>
+  <p>pod אחד של postgres:15-alpine.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>replicas</code></td><td><code>1</code></td><td>קבוע</td></tr><tr><td><code>image</code></td><td><code>postgres:15-alpine</code></td><td></td></tr><tr><td><code>port</code></td><td><code>5432</code></td><td></td></tr><tr><td><code>envFrom</code></td><td><code>postgres-secret</code></td><td></td></tr><tr><td><code>readinessProbe</code></td><td><code>pg_isready</code></td><td>exec, כל 10 שניות</td></tr><tr><td><code>volume /var/lib/postgresql/data</code></td><td><code>postgres-pvc</code></td><td></td></tr><tr><td><code>volume /docker-entrypoint-initdb.d</code></td><td><code>postgres-init</code></td><td></td></tr><tr><td><code>resources</code></td><td><code>100m / 256Mi → 1 / 512Mi</code></td><td>requests → limits</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># postgres-deployment.yml - keeps one postgres pod running
+# Uses three other files by name: the Secret, the ConfigMap and the PVC
+apiVersion: apps/v1
+kind: Deployment                          # which resource keeps pods running?
+metadata:
+  name: postgres
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres                     # the label this Deployment looks for
+  template:
+    metadata:
+      labels:
+        app: postgres                   # the label it puts on its pods. Must match the line above
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:15-alpine               # same image as in Compose: version 15, alpine
+          envFrom:
+            - secretRef:
+                name: postgres-secret          # name of the Secret (postgres-secret.yml)
+          ports:
+            - containerPort: 5432   # postgres port
+          resources:
+            requests:
+              cpu: {{ .Values.postgres.resources.requests.cpu | quote }}
+              memory: {{ .Values.postgres.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.postgres.resources.limits.cpu | quote }}
+              memory: {{ .Values.postgres.resources.limits.memory }}
+          readinessProbe:
+            exec:
+              command: [&quot;pg_isready&quot;, &quot;-U&quot;, {{ .Values.postgres.user | quote }}, &quot;-d&quot;, {{ .Values.postgres.database | quote }}]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: postgres-data            # must match the storage volume name below
+              mountPath: /var/lib/postgresql/data
+            - name: postgres-init            # must match the init.sql volume name below
+              mountPath: /docker-entrypoint-initdb.d
+      volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: postgres-pvc         # name of the PVC (postgres-pvc.yml)
+        - name: postgres-init
+          configMap:
+            name: postgres-init              # name of the ConfigMap (postgres-configmap.yml)</code></pre></details>
+</section><section class="card" id="f-templates-postgres-service-yml">
+  <header><span class="kind k-svc">Service</span><h3><code>templates/postgres-service.yml</code></h3><span class="k8sname">name: <code>postgres</code></span></header>
+  <p>כתובת קבועה ל-postgres. השם הוא הכתובת.</p><p class="used">משמש את: <code>backend</code> <code>backup</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>ClusterIP</code></td><td>ברירת מחדל</td></tr><tr><td><code>port</code></td><td><code>5432 → 5432</code></td><td></td></tr><tr><td><code>selector</code></td><td><code>app: postgres</code></td><td></td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># postgres-service.yml - a stable address for postgres
+apiVersion: v1
+kind: Service                  # which resource gives a stable address?
+metadata:
+  name: postgres                # the backend uses this name in DB_HOST. The name is the address
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    app: postgres               # label of the postgres pods
+  ports:
+    - port: 5432            # Service port
+      targetPort: 5432      # container port</code></pre></details>
+</section><section class="card" id="f-templates-backend-deployment-yml">
+  <header><span class="kind k-dep">Deployment</span><h3><code>templates/backend-deployment.yml</code></h3><span class="k8sname">name: <code>backend</code></span></header>
+  <p>שרת Flask. מתחבר ל-postgres עם פרטים מה-Secret.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>replicas</code></td><td><code>.Values.backend.replicas</code></td><td>1 (3 ב-test)</td></tr><tr><td><code>image</code></td><td><code>shoplist-backend:local</code></td><td></td></tr><tr><td><code>port</code></td><td><code>5000</code></td><td></td></tr><tr><td><code>DB_HOST</code></td><td><code>postgres</code></td><td>שם ה-Service</td></tr><tr><td><code>DB_NAME / DB_USER / DB_PASSWORD</code></td><td><code>postgres-secret</code></td><td>secretKeyRef</td></tr><tr><td><code>readinessProbe</code></td><td><code>GET /health :5000</code></td><td>כל 10 שניות</td></tr><tr><td><code>resources</code></td><td><code>100m / 128Mi → 500m / 256Mi</code></td><td>requests → limits</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># backend-deployment.yml - the image we built, with passwords from the Secret
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.backend.replicas }}
+  selector:
+    matchLabels:
+      app: backend                     # the backend label
+  template:
+    metadata:
+      labels:
+        app: backend                   # exactly the same label
+    spec:
+      containers:
+        - name: backend
+          image: {{ .Values.backend.image.repository }}:{{ .Values.backend.image.tag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          env:
+            - name: DB_HOST
+              value: postgres           # name of the postgres Service. Not a secret, so written directly
+            - name: DB_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret        # name of the ConfigMap
+                  key: POSTGRES_DB         # which ConfigMap key holds the database name?
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret        # name of the ConfigMap
+                  key: POSTGRES_USER         # which ConfigMap key holds the user?
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD         # which key holds the password?
+          ports:
+            - containerPort: 5000   # Flask port
+          resources:
+            requests:
+              cpu: {{ .Values.backend.resources.requests.cpu | quote }}
+              memory: {{ .Values.backend.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.backend.resources.limits.cpu | quote }}
+              memory: {{ .Values.backend.resources.limits.memory }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 5000
+            initialDelaySeconds: 5
+            periodSeconds: 10</code></pre></details>
+</section><section class="card" id="f-templates-backend-service-yml">
+  <header><span class="kind k-svc">Service</span><h3><code>templates/backend-service.yml</code></h3><span class="k8sname">name: <code>backend</code></span></header>
+  <p>כתובת קבועה ל-backend.</p><p class="used">משמש את: <code>stats</code> <code>frontend</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>ClusterIP</code></td><td></td></tr><tr><td><code>port</code></td><td><code>5000 → 5000</code></td><td></td></tr><tr><td><code>selector</code></td><td><code>app: backend</code></td><td></td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># backend-service.yml - a stable address for the backend
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend                # nginx.conf and stats use this exact name
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    app: backend               # label from backend-deployment.yml
+  ports:
+    - port: 5000
+      targetPort: 5000</code></pre></details>
+</section><section class="card" id="f-templates-backend-hpa-yml">
+  <header><span class="kind k-hpa">HorizontalPodAutoscaler</span><h3><code>templates/backend-hpa.yml</code></h3><span class="k8sname">name: <code>backend</code></span></header>
+  <p>מגדיל ומקטין את backend לפי CPU. נוצר רק אם autoscaling.enabled הוא true.</p><p class="used">משמש את: <code>backend</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>enabled</code></td><td><code>false</code></td><td>אין metrics-server ב-Docker Desktop</td></tr><tr><td><code>minReplicas</code></td><td><code>1</code></td><td></td></tr><tr><td><code>maxReplicas</code></td><td><code>5</code></td><td></td></tr><tr><td><code>averageUtilization</code></td><td><code>70</code></td><td>אחוז מ-requests.cpu</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code>{{- if .Values.backend.autoscaling.enabled }}
+# backend-hpa.yml - adds/removes backend pods by CPU load. Needs metrics-server
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+  namespace: {{ .Release.Namespace }}
+spec:
+  scaleTargetRef:                 # who gets scaled
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: {{ .Values.backend.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.backend.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.backend.autoscaling.cpuPercent }}
+{{- end }}</code></pre></details>
+</section><section class="card" id="f-templates-stats-deployment-yml">
+  <header><span class="kind k-dep">Deployment</span><h3><code>templates/stats-deployment.yml</code></h3><span class="k8sname">name: <code>stats</code></span></header>
+  <p>שירות הסטטיסטיקה. מדבר רק עם backend.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>replicas</code></td><td><code>.Values.stats.replicas</code></td><td>1</td></tr><tr><td><code>image</code></td><td><code>shoplist-stats:local</code></td><td></td></tr><tr><td><code>port</code></td><td><code>3000</code></td><td></td></tr><tr><td><code>BACKEND_URL</code></td><td><code>http://backend:5000</code></td><td></td></tr><tr><td><code>readinessProbe</code></td><td><code>GET /health :3000</code></td><td></td></tr><tr><td><code>resources</code></td><td><code>50m / 64Mi → 250m / 128Mi</code></td><td>requests → limits</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># stats-deployment.yml - your turn (step 9a). Same pattern as backend-deployment.yml
+# stats has no Secret: it only talks to the backend
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stats
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.stats.replicas }}
+  selector:
+    matchLabels:
+      app: stats
+  template:
+    metadata:
+      labels:
+        app: stats                # exactly the same label as above
+    spec:
+      containers:
+        - name: stats
+          image: {{ .Values.stats.image.repository }}:{{ .Values.stats.image.tag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          env:
+            - name: BACKEND_URL
+              value: http://backend:5000        # backend Service name, with http:// and port
+          ports:
+            - containerPort: 3000
+          resources:
+            requests:
+              cpu: {{ .Values.stats.resources.requests.cpu | quote }}
+              memory: {{ .Values.stats.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.stats.resources.limits.cpu | quote }}
+              memory: {{ .Values.stats.resources.limits.memory }}
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10</code></pre></details>
+</section><section class="card" id="f-templates-stats-service-yml">
+  <header><span class="kind k-svc">Service</span><h3><code>templates/stats-service.yml</code></h3><span class="k8sname">name: <code>stats</code></span></header>
+  <p>כתובת קבועה ל-stats.</p><p class="used">משמש את: <code>frontend</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>ClusterIP</code></td><td></td></tr><tr><td><code>port</code></td><td><code>3000 → 3000</code></td><td></td></tr><tr><td><code>selector</code></td><td><code>app: stats</code></td><td></td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># stats-service.yml - your turn (step 9b). Keys only, the values are up to you
+apiVersion: v1
+kind: Service
+metadata:
+  name: stats              # this name is the address. nginx.conf looks for it
+  namespace: {{ .Release.Namespace }}
+spec:
+  selector:
+    app: stats           # must match the label in stats-deployment.yml
+  ports:
+    - port: 3000
+      targetPort: 3000</code></pre></details>
+</section><section class="card" id="f-templates-frontend-deployment-yml">
+  <header><span class="kind k-dep">Deployment</span><h3><code>templates/frontend-deployment.yml</code></h3><span class="k8sname">name: <code>frontend</code></span></header>
+  <p>nginx שמגיש את האתר ומעביר בקשות ל-backend ול-stats.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>replicas</code></td><td><code>.Values.frontend.replicas</code></td><td>1</td></tr><tr><td><code>image</code></td><td><code>shoplist-frontend:local</code></td><td></td></tr><tr><td><code>port</code></td><td><code>80</code></td><td></td></tr><tr><td><code>resources</code></td><td><code>50m / 32Mi → 200m / 64Mi</code></td><td>requests → limits</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># frontend-deployment.yml - your turn (step 9c). Blank page
+# Hint: copy stats-deployment.yml here and delete what you don&#x27;t need
+#
+# Checklist:
+#   [ ] four levels: apiVersion, kind, metadata, spec
+#   [ ] app: frontend in two places, identical
+#   [ ] image: shoplist-frontend:local and imagePullPolicy: Never
+#   [ ] containerPort: 80
+#   [ ] no env, no Secret, no readinessProbe
+#
+# Before apply: kubectl apply --dry-run=server -f kubernetes/frontend-deployment.yml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: {{ .Values.frontend.replicas }}
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: {{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: {{ .Values.frontend.resources.requests.cpu | quote }}
+              memory: {{ .Values.frontend.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.frontend.resources.limits.cpu | quote }}
+              memory: {{ .Values.frontend.resources.limits.memory }}</code></pre></details>
+</section><section class="card" id="f-templates-frontend-service-yml">
+  <header><span class="kind k-svc">Service</span><h3><code>templates/frontend-service.yml</code></h3><span class="k8sname">name: <code>frontend</code></span></header>
+  <p>הדלת מהמחשב לאתר.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>type</code></td><td><code>NodePort</code></td><td></td></tr><tr><td><code>port</code></td><td><code>80 → 80</code></td><td></td></tr><tr><td><code>nodePort</code></td><td><code>.Values.frontend.nodePort</code></td><td>30080 (30081 ב-test)</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code># frontend-service.yml - your turn (step 9d). Blank page
+# Hint: copy stats-service.yml here. Three differences:
+#
+#   [ ] type: NodePort        (the door from your computer)
+#   [ ] port and targetPort: 80
+#   [ ] nodePort: 30080       (same indentation as port)
+#
+# Before apply: kubectl apply --dry-run=server -f kubernetes/frontend-service.yml
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: NodePort
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: {{ .Values.frontend.nodePort }}</code></pre></details>
+</section><section class="card" id="f-templates-backup-pvc-yml">
+  <header><span class="kind k-pvc">PersistentVolumeClaim</span><h3><code>templates/backup-pvc.yml</code></h3><span class="k8sname">name: <code>backup-pvc</code></span></header>
+  <p>ארונית נפרדת לגיבויים. נוצרת רק אם backup.enabled הוא true.</p><p class="used">משמש את: <code>backup</code></p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>accessModes</code></td><td><code>ReadWriteOnce</code></td><td></td></tr><tr><td><code>storage</code></td><td><code>.Values.backup.storage</code></td><td>1Gi</td></tr><tr><td><code>resource-policy</code></td><td><code>keep</code></td><td></td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code>{{- if .Values.backup.enabled }}
+# backup-pvc.yml - separate storage for the nightly backups
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backup-pvc
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/resource-policy: keep    # backups survive helm uninstall
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: {{ .Values.backup.storage }}
+{{- end }}</code></pre></details>
+</section><section class="card" id="f-templates-backup-cronjob-yml">
+  <header><span class="kind k-cron">CronJob</span><h3><code>templates/backup-cronjob.yml</code></h3><span class="k8sname">name: <code>backup</code></span></header>
+  <p>גיבוי לילי: pg_dump לקובץ ב-backup-pvc. נוצר רק אם backup.enabled הוא true.</p>
+  <table><thead><tr><th>הגדרה</th><th>ערך</th><th>הערה</th></tr></thead><tbody><tr><td><code>schedule</code></td><td><code>0 2 * * *</code></td><td>כל לילה ב-02:00, לפי שעון ה-cluster (בדרך כלל UTC)</td></tr><tr><td><code>successfulJobsHistoryLimit</code></td><td><code>3</code></td><td></td></tr><tr><td><code>backoffLimit</code></td><td><code>2</code></td><td></td></tr><tr><td><code>restartPolicy</code></td><td><code>OnFailure</code></td><td></td></tr><tr><td><code>image</code></td><td><code>postgres:15-alpine</code></td><td></td></tr><tr><td><code>envFrom</code></td><td><code>postgres-secret</code></td><td></td></tr><tr><td><code>volume /backup</code></td><td><code>backup-pvc</code></td><td></td></tr><tr><td><code>resources</code></td><td><code>50m / 64Mi → 500m / 256Mi</code></td><td>requests → limits</td></tr></tbody></table>
+  <details><summary>תוכן הקובץ</summary><pre dir="ltr"><code>{{- if .Values.backup.enabled }}
+# backup-cronjob.yml - nightly pg_dump of the products into backup-pvc
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ .Values.backup.schedule | quote }}
+  successfulJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure       # a Job retries on failure, stops on success
+          containers:
+            - name: backup
+              image: postgres:15-alpine
+              envFrom:
+                - secretRef:
+                    name: postgres-secret
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  FILE=/backup/shoplist-$(date +%Y%m%d-%H%M).sql
+                  PGPASSWORD=&quot;$POSTGRES_PASSWORD&quot; pg_dump -h postgres -U &quot;$POSTGRES_USER&quot; &quot;$POSTGRES_DB&quot; &gt; &quot;$FILE&quot;
+                  echo &quot;backup saved: $FILE&quot;
+                  ls -lh /backup
+              resources:
+                requests:
+                  cpu: {{ .Values.backup.resources.requests.cpu | quote }}
+                  memory: {{ .Values.backup.resources.requests.memory }}
+                limits:
+                  cpu: {{ .Values.backup.resources.limits.cpu | quote }}
+                  memory: {{ .Values.backup.resources.limits.memory }}
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: backup-pvc
+{{- end }}</code></pre></details>
+</section>
+
+<h2>פקודות</h2>
+<pre dir="ltr"><code># install / update (same command for both)
+helm upgrade --install shop ./helm/shoplist -n shop-helm --create-namespace -f helm/shoplist/values-test.yaml
+
+# check
+helm lint ./helm/shoplist
+helm template shop ./helm/shoplist --show-only templates/backend-deployment.yml
+helm status shop -n shop-helm
+helm list -A
+kubectl get all,pvc,cronjob -n shop-helm
+
+# demo: OOMKilled, then roll back
+helm upgrade shop ./helm/shoplist -n shop-helm -f helm/shoplist/values-test.yaml --set backend.resources.limits.memory=20Mi
+kubectl get pods -n shop-helm -w
+kubectl describe pod -n shop-helm -l app=backend
+helm rollback shop -n shop-helm
+
+# demo: run the backup now
+kubectl create job backup-now --from=cronjob/backup -n shop-helm
+kubectl logs job/backup-now -n shop-helm</code></pre>
+
+<h2>טעויות נפוצות שתוקנו</h2>
+<ul>
+<li><code>values.yml</code> במקום <code>values.yaml</code>: Helm לא טוען את הקובץ, ו-<code>.Values</code> יוצא ריק (<code>nil pointer</code>).</li>
+<li><code>spec:</code> מוזח בתוך <code>metadata</code>, או חסר: <code>.metadata.replicas: field not declared in schema</code>.</li>
+<li>שם מפתח שלא תואם ל-values (<code>postgres.db</code> במקום <code>postgres.database</code>): <code>b64enc: expected string</code>.</li>
+<li>שכחת <code>-n shop-helm</code>: <code>release: not found</code>.</li>
+<li><code>helm install</code> על שם שכבר בשימוש: <code>cannot reuse a name</code>. במקומו משתמשים ב-<code>helm upgrade --install</code>.</li>
+</ul>
+</main>
+</body>
+</html>
