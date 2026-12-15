@@ -1,0 +1,22 @@
+{{- if .Values.backend.autoscaling.enabled }}
+# backend-hpa.yml - adds/removes backend pods by CPU load. Needs metrics-server
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+  namespace: {{ .Release.Namespace }}
+spec:
+  scaleTargetRef:                 # who gets scaled
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: {{ .Values.backend.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.backend.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.backend.autoscaling.cpuPercent }}
+{{- end }}

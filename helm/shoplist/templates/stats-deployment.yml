@@ -6,7 +6,7 @@ metadata:
   name: stats
   namespace: {{ .Release.Namespace }}
 spec:
-  replicas: 1
+  replicas: {{ .Values.stats.replicas }}
   selector:
     matchLabels:
       app: stats
@@ -17,13 +17,20 @@ spec:
     spec:
       containers:
         - name: stats
-          image: shoplist-stats:local               # the image we built in step 1, including the tag
-          imagePullPolicy: Never
+          image: {{ .Values.stats.image.repository }}:{{ .Values.stats.image.tag }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
           env:
             - name: BACKEND_URL
               value: http://backend:5000        # backend Service name, with http:// and port
           ports:
             - containerPort: 3000
+          resources:
+            requests:
+              cpu: {{ .Values.stats.resources.requests.cpu | quote }}
+              memory: {{ .Values.stats.resources.requests.memory }}
+            limits:
+              cpu: {{ .Values.stats.resources.limits.cpu | quote }}
+              memory: {{ .Values.stats.resources.limits.memory }}
           readinessProbe:
             httpGet:
               path: /health

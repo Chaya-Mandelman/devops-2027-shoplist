@@ -1,0 +1,6 @@
+frontend:
+  nodePort: 30081
+
+backend:
+  replicas: 3
+  

@@ -4,6 +4,7 @@ kind: ConfigMap
 metadata:
   name: postgres-init
   namespace: {{ .Release.Namespace }}
+data:
   init.sql: |
     CREATE TABLE IF NOT EXISTS products (
         id        SERIAL PRIMARY KEY,

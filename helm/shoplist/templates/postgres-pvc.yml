@@ -4,9 +4,11 @@ kind: PersistentVolumeClaim                  # which resource requests persisten
 metadata:
   name: postgres-pvc        # postgres-deployment requests the storage by this exact name
   namespace: {{ .Release.Namespace }}
+  annotations:
+    helm.sh/resource-policy: keep    # helm uninstall leaves this PVC (and the products) alone
 spec:
   accessModes:
     - ReadWriteOnce                  # only one node writes at a time
   resources:
     requests:
-      storage: 1Gi         # how much space? one gigabyte
+      storage: {{ .Values.postgres.storage }}        # how much space? one gigabyte
